@@ -1,0 +1,755 @@
+{% extends "base.html" %}
+
+{% block title %}Reports - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">
+            <i class="bi bi-graph-up"></i> Reports & Analytics
+        </h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group me-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportAsPDF()">
+                    <i class="bi bi-file-pdf"></i> Export PDF
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportAsCSV()">
+                    <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
+                </button>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="refreshReports()">
+                <i class="bi bi-arrow-clockwise"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Report Tabs -->
+    <ul class="nav nav-tabs mb-4" id="reportTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary" 
+                    type="button" role="tab">
+                <i class="bi bi-pie-chart"></i> Summary
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="lowstock-tab" data-bs-toggle="tab" data-bs-target="#lowstock" 
+                    type="button" role="tab">
+                <i class="bi bi-exclamation-triangle"></i> Low Stock
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="valuation-tab" data-bs-toggle="tab" data-bs-target="#valuation" 
+                    type="button" role="tab">
+                <i class="bi bi-cash-stack"></i> Valuation
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="movements-tab" data-bs-toggle="tab" data-bs-target="#movements" 
+                    type="button" role="tab">
+                <i class="bi bi-arrow-left-right"></i> Movements
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="trends-tab" data-bs-toggle="tab" data-bs-target="#trends" 
+                    type="button" role="tab">
+                <i class="bi bi-graph-up"></i> Trends
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="reportTabContent">
+        <!-- Summary Report -->
+        <div class="tab-pane fade show active" id="summary" role="tabpanel">
+            <div class="row mb-4">
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="card bg-primary text-white shadow">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col">
+                                    <div class="small">Total Products</div>
+                                    <div class="h3 mb-0" id="summaryTotalProducts">-</div>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="bi bi-box fs-1"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="card bg-success text-white shadow">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col">
+                                    <div class="small">Categories</div>
+                                    <div class="h3 mb-0" id="summaryTotalCategories">-</div>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="bi bi-tags fs-1"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="card bg-info text-white shadow">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col">
+                                    <div class="small">Suppliers</div>
+                                    <div class="h3 mb-0" id="summaryTotalSuppliers">-</div>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="bi bi-people fs-1"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="card bg-warning text-white shadow">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col">
+                                    <div class="small">Total Value</div>
+                                    <div class="h3 mb-0" id="summaryTotalValue">-</div>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="bi bi-cash fs-1"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">
+                                <i class="bi bi-pie-chart"></i> Category Distribution
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" style="height: 300px;">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">
+                                <i class="bi bi-table"></i> Category Summary
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover" id="categoryTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Category</th>
+                                            <th>Products</th>
+                                            <th>Quantity</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colspan="4" class="text-center">Loading...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Low Stock Report -->
+        <div class="tab-pane fade" id="lowstock" role="tabpanel">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-warning">
+                        <i class="bi bi-exclamation-triangle"></i> Low Stock Items
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="lowStockReportTable">
+                            <thead>
+                                <tr>
+                                    <th>SKU</th>
+                                    <th>Product</th>
+                                    <th>Category</th>
+                                    <th>Quantity</th>
+                                    <th>Min Stock</th>
+                                    <th>Reorder Point</th>
+                                    <th>Supplier</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="8" class="text-center">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Valuation Report -->
+        <div class="tab-pane fade" id="valuation" role="tabpanel">
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card bg-info text-white shadow">
+                        <div class="card-body">
+                            <div class="small">Total Inventory Value</div>
+                            <div class="h3 mb-0" id="valuationTotal">-</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-success text-white shadow">
+                        <div class="card-body">
+                            <div class="small">Total Items</div>
+                            <div class="h3 mb-0" id="valuationItems">-</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-primary text-white shadow">
+                        <div class="card-body">
+                            <div class="small">Avg Value/Item</div>
+                            <div class="h3 mb-0" id="valuationAvg">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">
+                                <i class="bi bi-pie-chart"></i> Value by Category
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" style="height: 300px;">
+                                <canvas id="valuationChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">
+                                <i class="bi bi-trophy"></i> Top 10 Products by Value
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover" id="valuationTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Product</th>
+                                            <th>Category</th>
+                                            <th>Quantity</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td colspan="4" class="text-center">Loading...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Movements Report -->
+        <div class="tab-pane fade" id="movements" role="tabpanel">
+            <div class="card shadow mb-4">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-funnel"></i> Filter Movements
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-2">
+                            <label>Start Date</label>
+                            <input type="date" class="form-control" id="movementStartDate">
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label>End Date</label>
+                            <input type="date" class="form-control" id="movementEndDate">
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label>Type</label>
+                            <select class="form-select" id="movementType">
+                                <option value="">All Types</option>
+                                <option value="purchase">Purchase</option>
+                                <option value="sale">Sale</option>
+                                <option value="return">Return</option>
+                                <option value="adjustment">Adjustment</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-2 d-flex align-items-end">
+                            <button class="btn btn-primary w-100" onclick="loadMovementsReport()">
+                                <i class="bi bi-search"></i> Apply Filters
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="bi bi-clock-history"></i> Movement History
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="movementsTable">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Product</th>
+                                    <th>Type</th>
+                                    <th>Quantity</th>
+                                    <th>Previous</th>
+                                    <th>New</th>
+                                    <th>Reference</th>
+                                    <th>User</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="8" class="text-center">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Trends Report -->
+        <div class="tab-pane fade" id="trends" role="tabpanel">
+            <div class="row">
+                <div class="col-12 mb-4">
+                    <div class="card shadow">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">
+                                <i class="bi bi-calendar"></i> Select Period
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <select class="form-select" id="trendDays" onchange="loadTrendChart()">
+                                        <option value="7">Last 7 Days</option>
+                                        <option value="30" selected>Last 30 Days</option>
+                                        <option value="90">Last 90 Days</option>
+                                        <option value="365">Last Year</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-12">
+                    <div class="card shadow">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">
+                                <i class="bi bi-graph-up"></i> Stock Movement Trends
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" style="height: 400px;">
+                                <canvas id="trendReportChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let categoryChart, valuationChart, trendReportChart;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadSummaryReport();
+    loadLowStockReport();
+    loadValuationReport();
+    loadTrendChart();
+    
+    // Add tab change listeners
+    document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function(e) {
+            const target = e.target.getAttribute('data-bs-target');
+            
+            if (target === '#summary') {
+                loadSummaryReport();
+            } else if (target === '#lowstock') {
+                loadLowStockReport();
+            } else if (target === '#valuation') {
+                loadValuationReport();
+            } else if (target === '#movements') {
+                loadMovementsReport();
+            } else if (target === '#trends') {
+                loadTrendChart();
+            }
+        });
+    });
+});
+
+async function loadSummaryReport() {
+    try {
+        const response = await fetch('/api/reports/summary');
+        const result = await response.json();
+        
+        if (result.success) {
+            const data = result.data;
+            
+            // Update stats
+            document.getElementById('summaryTotalProducts').textContent = data.total_products;
+            document.getElementById('summaryTotalCategories').textContent = data.total_categories;
+            document.getElementById('summaryTotalSuppliers').textContent = data.total_suppliers;
+            document.getElementById('summaryTotalValue').textContent = formatCurrency(data.total_value);
+            
+            // Update category table
+            const tbody = document.querySelector('#categoryTable tbody');
+            tbody.innerHTML = data.categories.map(cat => `
+                <tr>
+                    <td>${cat.name}</td>
+                    <td>${cat.product_count}</td>
+                    <td>${formatNumber(cat.total_quantity)}</td>
+                    <td>${formatCurrency(cat.total_value)}</td>
+                </tr>
+            `).join('');
+            
+            // Update category chart
+            if (categoryChart) categoryChart.destroy();
+            
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.categories.map(c => c.name),
+                    datasets: [{
+                        data: data.categories.map(c => c.total_value),
+                        backgroundColor: [
+                            '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
+                            '#5a5c69', '#858796', '#3a3b45', '#2e59d9', '#17a673'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    let value = context.raw || 0;
+                                    let percentage = ((value / data.total_value) * 100).toFixed(1);
+                                    return `${label}: ${formatCurrency(value)} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    } catch (error) {
+        console.error('Error loading summary report:', error);
+    }
+}
+
+async function loadLowStockReport() {
+    try {
+        const response = await fetch('/api/reports/low-stock');
+        const result = await response.json();
+        
+        if (result.success) {
+            const tbody = document.querySelector('#lowStockReportTable tbody');
+            
+            if (result.count === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-success">No low stock items found</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = result.data.map(item => `
+                <tr>
+                    <td><code>${item.sku}</code></td>
+                    <td>${item.name}</td>
+                    <td>${item.category}</td>
+                    <td class="fw-bold ${item.quantity <= 0 ? 'text-danger' : 'text-warning'}">${item.quantity}</td>
+                    <td>${item.min_stock}</td>
+                    <td>${item.reorder_point || '-'}</td>
+                    <td>${item.supplier || 'N/A'}</td>
+                    <td>
+                        <span class="badge bg-${item.quantity <= 0 ? 'danger' : 'warning'}">
+                            ${item.quantity <= 0 ? 'Out of Stock' : 'Low Stock'}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+    } catch (error) {
+        console.error('Error loading low stock report:', error);
+    }
+}
+
+async function loadValuationReport() {
+    try {
+        const response = await fetch('/api/reports/valuation');
+        const result = await response.json();
+        
+        if (result.success) {
+            const data = result.data;
+            
+            // Update stats
+            document.getElementById('valuationTotal').textContent = formatCurrency(data.total_value);
+            document.getElementById('valuationItems').textContent = formatNumber(data.total_items);
+            document.getElementById('valuationAvg').textContent = formatCurrency(data.average_value_per_item);
+            
+            // Update valuation table
+            const tbody = document.querySelector('#valuationTable tbody');
+            tbody.innerHTML = data.top_products.map(p => `
+                <tr>
+                    <td>${p.name}</td>
+                    <td>${p.category}</td>
+                    <td>${formatNumber(p.quantity)}</td>
+                    <td class="fw-bold">${formatCurrency(p.stock_value)}</td>
+                </tr>
+            `).join('');
+            
+            // Update valuation chart
+            if (valuationChart) valuationChart.destroy();
+            
+            // Get category data from summary report
+            const summaryResponse = await fetch('/api/reports/summary');
+            const summaryResult = await summaryResponse.json();
+            
+            if (summaryResult.success) {
+                const ctx = document.getElementById('valuationChart').getContext('2d');
+                valuationChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: summaryResult.data.categories.map(c => c.name),
+                        datasets: [{
+                            label: 'Inventory Value',
+                            data: summaryResult.data.categories.map(c => c.total_value),
+                            backgroundColor: '#4e73df',
+                            borderRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let value = context.raw || 0;
+                                        return `Value: ${formatCurrency(value)}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return formatCurrency(value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    } catch (error) {
+        console.error('Error loading valuation report:', error);
+    }
+}
+
+async function loadMovementsReport() {
+    try {
+        const startDate = document.getElementById('movementStartDate').value;
+        const endDate = document.getElementById('movementEndDate').value;
+        const type = document.getElementById('movementType').value;
+        
+        let url = '/api/stock-movements?';
+        const params = [];
+        
+        if (startDate) params.push(`start_date=${startDate}`);
+        if (endDate) params.push(`end_date=${endDate}`);
+        if (type) params.push(`type=${type}`);
+        
+        url += params.join('&');
+        
+        const response = await fetch(url);
+        const result = await response.json();
+        
+        if (result.success) {
+            const tbody = document.querySelector('#movementsTable tbody');
+            
+            if (result.count === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center">No movements found</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = result.data.map(m => `
+                <tr>
+                    <td>${new Date(m.created_at).toLocaleString()}</td>
+                    <td>${m.product_name || 'Unknown'}</td>
+                    <td>
+                        <span class="badge bg-${m.movement_type === 'purchase' ? 'success' : 
+                                                 m.movement_type === 'sale' ? 'danger' : 
+                                                 m.movement_type === 'return' ? 'info' : 'warning'}">
+                            ${m.movement_type}
+                        </span>
+                    </td>
+                    <td>${m.quantity}</td>
+                    <td>${m.previous_quantity || '-'}</td>
+                    <td>${m.new_quantity || '-'}</td>
+                    <td>${m.reference_type ? `${m.reference_type}: ${m.reference_id}` : '-'}</td>
+                    <td>${m.user || 'System'}</td>
+                </tr>
+            `).join('');
+        }
+    } catch (error) {
+        console.error('Error loading movements report:', error);
+    }
+}
+
+async function loadTrendChart() {
+    try {
+        const days = document.getElementById('trendDays').value;
+        const response = await fetch(`/api/reports/movement-trends?days=${days}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            const ctx = document.getElementById('trendReportChart').getContext('2d');
+            
+            if (trendReportChart) {
+                trendReportChart.destroy();
+            }
+            
+            trendReportChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: result.data.labels,
+                    datasets: [
+                        {
+                            label: 'Stock In',
+                            data: result.data.in,
+                            borderColor: '#1cc88a',
+                            backgroundColor: 'rgba(28, 200, 138, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Stock Out',
+                            data: result.data.out,
+                            borderColor: '#e74a3b',
+                            backgroundColor: 'rgba(231, 74, 59, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    } catch (error) {
+        console.error('Error loading trend chart:', error);
+    }
+}
+
+function formatCurrency(value) {
+    return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(value);
+}
+
+function formatNumber(value) {
+    return new Intl.NumberFormat('en-US').format(value);
+}
+
+function refreshReports() {
+    const activeTab = document.querySelector('.tab-pane.active');
+    const tabId = activeTab.getAttribute('id');
+    
+    if (tabId === 'summary') {
+        loadSummaryReport();
+    } else if (tabId === 'lowstock') {
+        loadLowStockReport();
+    } else if (tabId === 'valuation') {
+        loadValuationReport();
+    } else if (tabId === 'movements') {
+        loadMovementsReport();
+    } else if (tabId === 'trends') {
+        loadTrendChart();
+    }
+}
+
+function exportAsPDF() {
+    alert('PDF export functionality would be implemented here');
+    // In a real application, you would use a library like jsPDF or send a request to a server endpoint
+}
+
+function exportAsCSV() {
+    alert('CSV export functionality would be implemented here');
+    // In a real application, you would generate a CSV file and trigger a download
+}
+</script>
+
+<style>
+.chart-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 300px;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,539 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">
+            <i class="bi bi-speedometer2"></i> Dashboard
+        </h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="refreshDashboard()">
+                <i class="bi bi-arrow-clockwise"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="text-center my-5">
+        <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2 text-muted">Loading dashboard data...</p>
+    </div>
+
+    <!-- Error Message -->
+    <div id="errorMessage" class="alert alert-danger" style="display: none;">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span id="errorText"></span>
+        <button class="btn btn-sm btn-outline-danger ms-3" onclick="refreshDashboard()">
+            <i class="bi bi-arrow-clockwise"></i> Try Again
+        </button>
+    </div>
+
+    <!-- Dashboard Content -->
+    <div id="dashboardContent" style="display: none;">
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                    Total Products
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="totalProducts">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="bi bi-box fs-2 text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                    In Stock
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="inStock">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="bi bi-check-circle fs-2 text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Low Stock
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="lowStock">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="bi bi-exclamation-triangle fs-2 text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-danger shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                    Out of Stock
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="outOfStock">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="bi bi-x-circle fs-2 text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Financial Cards -->
+        <div class="row mb-4">
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card bg-info text-white shadow">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <div class="small">Total Inventory Value</div>
+                                <div class="h3 mb-0" id="totalValue">$0.00</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="bi bi-cash-stack fs-1"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card bg-success text-white shadow">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <div class="small">Today's Movements</div>
+                                <div class="h3 mb-0" id="todayMovements">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="bi bi-arrow-left-right fs-1"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card bg-warning text-white shadow">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <div class="small">Categories</div>
+                                <div class="h3 mb-0" id="categoryCount">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="bi bi-tags fs-1"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row mb-4">
+            <div class="col-xl-8 col-lg-7">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="bi bi-graph-up"></i> Stock Status Overview
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-4 col-lg-5">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="bi bi-pie-chart"></i> Stock Distribution
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="distributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables Row -->
+        <div class="row">
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="bi bi-clock-history"></i> Recent Stock Movements
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="recentMovementsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Type</th>
+                                        <th>Quantity</th>
+                                        <th>Date</th>
+                                        <th>User</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="5" class="text-center">Loading...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-warning">
+                            <i class="bi bi-exclamation-triangle"></i> Low Stock Alerts
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="lowStockTable">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Category</th>
+                                        <th>Current Stock</th>
+                                        <th>Min Stock</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="5" class="text-center">Loading...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let statusChart, distributionChart;
+
+// Load dashboard data on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardData();
+    
+    // Auto-refresh every 30 seconds
+    setInterval(loadDashboardData, 30000);
+});
+
+async function loadDashboardData() {
+    const spinner = document.getElementById('loadingSpinner');
+    const content = document.getElementById('dashboardContent');
+    const errorDiv = document.getElementById('errorMessage');
+    
+    try {
+        // Show spinner, hide content and error
+        spinner.style.display = 'block';
+        content.style.display = 'none';
+        errorDiv.style.display = 'none';
+        
+        // Fetch data from API
+        const response = await fetch('/api/dashboard/stats');
+        const result = await response.json();
+        
+        if (result.success) {
+            updateDashboard(result.data);
+            
+            // Hide spinner, show content
+            spinner.style.display = 'none';
+            content.style.display = 'block';
+        } else {
+            throw new Error(result.error || 'Failed to load data');
+        }
+    } catch (error) {
+        console.error('Dashboard error:', error);
+        
+        // Hide spinner, show error
+        spinner.style.display = 'none';
+        content.style.display = 'none';
+        errorDiv.style.display = 'block';
+        document.getElementById('errorText').textContent = error.message || 'Failed to connect to server';
+    }
+}
+
+function updateDashboard(data) {
+    // Update statistics cards
+    document.getElementById('totalProducts').textContent = data.total_products || 0;
+    document.getElementById('inStock').textContent = data.in_stock || 0;
+    document.getElementById('lowStock').textContent = data.low_stock || 0;
+    document.getElementById('outOfStock').textContent = data.out_of_stock || 0;
+    document.getElementById('totalValue').textContent = formatCurrency(data.total_value || 0);
+    document.getElementById('todayMovements').textContent = data.today_movements || 0;
+    
+    // Calculate category count
+    const categories = new Set();
+    if (data.low_stock_items) {
+        data.low_stock_items.forEach(item => {
+            if (item.category) categories.add(item.category);
+        });
+    }
+    document.getElementById('categoryCount').textContent = categories.size;
+    
+    // Update charts
+    updateStatusChart(data);
+    updateDistributionChart(data);
+    
+    // Update tables
+    updateRecentMovements(data.recent_movements || []);
+    updateLowStockTable(data.low_stock_items || []);
+}
+
+function updateStatusChart(data) {
+    const ctx = document.getElementById('statusChart').getContext('2d');
+    
+    if (statusChart) {
+        statusChart.destroy();
+    }
+    
+    statusChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['In Stock', 'Low Stock', 'Out of Stock'],
+            datasets: [{
+                data: [data.in_stock || 0, data.low_stock || 0, data.out_of_stock || 0],
+                backgroundColor: ['#1cc88a', '#f6c23e', '#e74a3b'],
+                hoverBackgroundColor: ['#17a673', '#f4b619', '#c92127'],
+                hoverBorderColor: "rgba(234, 236, 244, 1)",
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.raw || 0;
+                            const total = data.total_products || 1;
+                            const percentage = ((value / total) * 100).toFixed(1);
+                            return `${label}: ${value} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function updateDistributionChart(data) {
+    const ctx = document.getElementById('distributionChart').getContext('2d');
+    
+    if (distributionChart) {
+        distributionChart.destroy();
+    }
+    
+    // Group by category from low stock items
+    const categoryData = {};
+    if (data.low_stock_items) {
+        data.low_stock_items.forEach(item => {
+            const cat = item.category || 'Uncategorized';
+            if (!categoryData[cat]) {
+                categoryData[cat] = 0;
+            }
+            categoryData[cat] += item.quantity || 0;
+        });
+    }
+    
+    const categories = Object.keys(categoryData);
+    const quantities = Object.values(categoryData);
+    
+    if (categories.length === 0) {
+        categories.push('No Data');
+        quantities.push(1);
+    }
+    
+    distributionChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: categories,
+            datasets: [{
+                label: 'Stock Quantity',
+                data: quantities,
+                backgroundColor: '#4e73df',
+                borderRadius: 5
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 5
+                    }
+                }
+            }
+        }
+    });
+}
+
+function updateRecentMovements(movements) {
+    const tbody = document.querySelector('#recentMovementsTable tbody');
+    
+    if (!movements || movements.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No recent movements</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = movements.slice(0, 10).map(m => `
+        <tr>
+            <td>${m.product_name || 'Unknown'}</td>
+            <td>
+                <span class="badge bg-${m.movement_type === 'in' ? 'success' : 'danger'}">
+                    <i class="bi bi-arrow-${m.movement_type === 'in' ? 'down' : 'up'}"></i>
+                    ${m.movement_type === 'in' ? 'Stock In' : 'Stock Out'}
+                </span>
+            </td>
+            <td class="fw-bold">${m.quantity || 0}</td>
+            <td>${formatDate(m.created_at)}</td>
+            <td>${m.user || 'System'}</td>
+        </tr>
+    `).join('');
+}
+
+function updateLowStockTable(items) {
+    const tbody = document.querySelector('#lowStockTable tbody');
+    
+    if (!items || items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-success">No low stock items</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = items.map(item => {
+        const status = item.quantity <= 0 ? 'Out of Stock' : 'Low Stock';
+        const badgeClass = item.quantity <= 0 ? 'danger' : 'warning';
+        
+        return `
+            <tr>
+                <td>${item.name || 'Unknown'}</td>
+                <td>${item.category || 'Uncategorized'}</td>
+                <td class="fw-bold ${item.quantity <= 0 ? 'text-danger' : 'text-warning'}">
+                    ${item.quantity || 0}
+                </td>
+                <td>${item.min_stock || 0}</td>
+                <td>
+                    <span class="badge bg-${badgeClass}">
+                        <i class="bi bi-${item.quantity <= 0 ? 'x-circle' : 'exclamation-triangle'}"></i>
+                        ${status}
+                    </span>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function refreshDashboard() {
+    loadDashboardData();
+}
+
+// Helper functions
+function formatCurrency(value) {
+    return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(value || 0);
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+</script>
+
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+.border-left-danger {
+    border-left: 0.25rem solid #e74a3b !important;
+}
+.chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+.card {
+    transition: transform 0.2s;
+}
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15) !important;
+}
+</style>
+{% endblock %}
